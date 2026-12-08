@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Ladder Elemental Race: Atomica — Playtest Prototype</title>
+    <!-- Tailwind CSS untuk tata letak responsif & UI minimalis -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{slate:{50:'#fbf6e3',100:'#f6edcd',200:'#d9d3a8',300:'#bfc08c',400:'#7c8460',500:'#626b4b',600:'#4b5563',700:'#3b4668',800:'#35406a',900:'#303a5c',950:'#222a45'}}}}}
+</script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Scrollbar halus gaya minimalis */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Animasi dadu berputar */
+        @keyframes diceShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-14deg) scale(1.08); }
+            50% { transform: rotate(14deg) scale(1.1); }
+            75% { transform: rotate(-8deg) scale(1.05); }
+        }
+        .dice-rolling {
+            animation: diceShake 0.42s ease-in-out infinite;
+        }
+        /* Panel kartu minimalis bersih */
+        .clean-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+        }
+        /* Gaya Kartu Fisik Vertikal di Tray Bawah (Mahjong / Card Game Style) */
+        .playing-card {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+            transform-origin: bottom center;
+        }
+        .playing-card:hover:not(:disabled) {
+            transform: translateY(-14px) scale(1.04);
+            box-shadow: 0 18px 30px -10px rgba(15, 23, 42, 0.16);
+            z-index: 20;
+        }
+        .playing-card:active:not(:disabled) {
+            transform: translateY(-6px) scale(0.99);
+        }
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+    </style>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Nunito',sans-serif;background:linear-gradient(#bfe3f2,#eef8f6 55%,#dcebc4) fixed;color:#303a5c}
+h1,h2,h3{font-family:'Lilita One',sans-serif;letter-spacing:.01em!important;font-weight:400!important}
+header{background:#303a5c!important;border-bottom:4px solid #f4c023!important}
+header h1,header h1 span{color:#f6edcd!important}
+header p{color:#cfeaf4!important}
+.bg-white{background-color:#fffbea!important}
+.clean-panel{background:#fffbea;border:3px solid #4f7a2f;box-shadow:0 8px 24px -8px rgba(48,58,92,.35)}
+.playing-card{border-color:#4f7a2f!important}
+#canvasWrapper{background:#eef7f4!important}
+button.bg-slate-900{background:#4f7a2f!important}
+::-webkit-scrollbar-track{background:#f6edcd}
+::-webkit-scrollbar-thumb{background:#4f7a2f}
+a.back{position:fixed;left:10px;bottom:10px;z-index:25;background:#303a5c;color:#f6edcd;border-radius:99px;padding:6px 14px;font:800 12px Nunito,sans-serif}
+</style>
+<style>
+/* mode sederhana: hapus blok ini untuk kembali ke tema sebelumnya */
+body{background:#f4f8f8}
+header{border-bottom-width:2px!important}
+header p,header h1+span,.back{box-shadow:none}
+header p,header h1+span{display:none!important}
+.bg-white,.clean-panel{background:#fff!important}
+.clean-panel{border:1px solid #dde3dc;box-shadow:none}
+.playing-card{border-color:#cfd8cc!important;box-shadow:none!important}
+.playing-card:hover:not(:disabled){transform:translateY(-4px)}
+#canvasWrapper{background:#fff!important}
+div:has(>#gameLog){display:none!important}
+h3{text-transform:none!important}
+</style>
+<style>.playing-card{width:170px!important;height:209px!important;flex-shrink:0}</style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-slate-900 selection:text-white">
+
+    <!-- HEADER BAR MINIMALIS -->
+    <header class="border-b border-slate-200 bg-white/95 backdrop-blur-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-sm">
+                <!-- Ikon Atom Minimalis -->
+                <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
+                        ATOMICA <span class="font-medium text-slate-400">|</span> <span class="font-semibold text-slate-600">Elemental Race</span>
+                    </h1>
+                    <span class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        Playtest v1.2
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-500 hidden sm:block">Pusat START (0) → Hidrogen (1) hingga Oganesson (118)</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btnRules" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold border border-slate-200 transition">
+                Panduan Aturan
+            </button>
+            <button id="btnResetSetup" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition">
+                Setup Ulang
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 1: SETUP PEMAIN & CATALYST ROLE                     -->
+    <!-- ========================================================= -->
+    <main id="setupScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="max-w-4xl w-full clean-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-1.5">
+                <span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold">
+                    Pass-and-Play • 2–4 Pemain
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Konfigurasi Eksperimen Atomica</h2>
+                <p class="text-sm text-slate-500 max-w-xl mx-auto">
+                    Semua pion mulai dari titik pusat <strong class="text-slate-800">START (0)</strong> dengan tangan kosong (hanya membawa <strong class="text-slate-800">1 Catalyst Role Card</strong> & <strong class="text-slate-800">0 Electron Token</strong>).
+                </p>
+            </div>
+
+            <!-- Pemilih Jumlah Pemain -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Jumlah Pemain</h3>
+                    <p class="text-xs text-slate-500">Modal awal: 1 Catalyst Role Card, 0 Reaction Card, 0 Electron Token.</p>
+                </div>
+                <div class="flex items-center gap-2" id="playerCountSelector">
+                    <button data-count="2" class="count-btn px-4 py-2 rounded-xl font-bold text-sm bg-slate-900 text-white shadow-sm transition">2</button>
+                    <button data-count="3" class="count-btn px-4 py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">3</button>
+                    <button data-count="4" class="count-btn px-4 py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">4</button>
+                </div>
+            </div>
+
+            <!-- Daftar Kartu Setup Pemain -->
+            <div id="playerSetupList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- Diisi dinamis oleh JS -->
+            </div>
+
+            <!-- Referensi Singkat 4 Catalyst Role -->
+            <div class="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80">
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Kemampuan Catalyst Role (1x Pakai per Game)</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-white border border-slate-200">
+                        <div class="font-bold text-rose-700 mb-1"><svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='2'/><ellipse cx='12' cy='12' rx='10' ry='4'/><ellipse cx='12' cy='12' rx='4' ry='10'/></svg> Proton Catalyst</div>
+                        <p class="text-slate-600 leading-relaxed"><strong>Proton Boost:</strong> Tambahkan +3 langkah pada lemparan dadu.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200">
+                        <div class="font-bold text-sky-700 mb-1"><svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='9'/><path d='M8 12h8'/></svg> Electron Manipulator</div>
+                        <p class="text-slate-600 leading-relaxed"><strong>Electron Draw:</strong> Ambil 2 kartu reaksi, lalu pilih 1 untuk disimpan.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200">
+                        <div class="font-bold text-emerald-700 mb-1"><svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/></svg> Neutron Shield</div>
+                        <p class="text-slate-600 leading-relaxed"><strong>Neutron Barrier:</strong> Pasang perisai untuk membatalkan 1 efek negatif.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200">
+                        <div class="font-bold text-amber-700 mb-1"><svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg> Photon Weaver</div>
+                        <p class="text-slate-600 leading-relaxed"><strong>Photon Shift:</strong> Geser lawan ±3 petak atau teleport ke lawan di depan.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-center pt-1">
+                <button id="btnStartGame" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-lg shadow-slate-900/10 transition transform active:scale-95">
+                    Mulai Balapan Menuju Oganesson (118) →
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 2: ARENA PERMAINAN UTAMA (MINIMALIST TABLETOP)       -->
+    <!-- ========================================================= -->
+    <section id="gameScreen" class="hidden flex-1 flex flex-col justify-between max-w-[1600px] w-full mx-auto px-3 sm:px-4 pt-3 pb-2 gap-3">
+
+        <!-- AREA ATAS: PAPAN SPIRAL (KIRI/TENGAH) + PANEL STATUS RINGKAS (KANAN) -->
+        <div class="flex-1 flex flex-col lg:flex-row gap-3.5 min-h-[430px]">
+
+            <!-- PAPAN SPIRAL PERIODIK (CANVAS MINIMALIS) -->
+            <div class="flex-1 flex flex-col clean-panel rounded-3xl overflow-hidden min-h-[400px] relative">
+                <!-- Bar Atas Papan: Legenda Minimalis & Kontrol Zoom -->
+                <div class="px-4 py-2 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                    <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-medium">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 border border-slate-400 inline-block"></span>Normal</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-200 border border-emerald-500 inline-block"></span>Chemical Bond</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-200 border border-rose-500 inline-block"></span>Radioactive Decay</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-200 border border-violet-500 inline-block"></span>Reaction</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-200 border border-sky-500 inline-block"></span>Electron</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-200 border border-amber-500 inline-block"></span>Special</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="btnZoomOut" class="px-2.5 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold" title="Perkecil">−</button>
+                        <button id="btnResetView" class="px-2.5 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px]" title="Reset Kamera">Reset</button>
+                        <button id="btnZoomIn" class="px-2.5 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold" title="Perbesar">+</button>
+                    </div>
+                </div>
+
+                <!-- Container Canvas -->
+                <div id="canvasWrapper" class="relative flex-1 w-full h-full bg-[#fafbfc] cursor-grab active:cursor-grabbing">
+                    <canvas id="spiralCanvas"></canvas>
+
+                    <!-- Kartu Inspeksi Unsur Mengambang Minimalis -->
+                    <div id="tileInspector" class="hidden absolute bottom-3 left-3 max-w-xs bg-white/95 backdrop-blur-sm border border-slate-200 rounded-2xl p-3 shadow-lg pointer-events-none z-10">
+                        <div class="flex items-center justify-between gap-3 mb-1">
+                            <div class="flex items-center gap-2.5">
+                                <span id="inspSymbol" class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center font-extrabold text-slate-800 text-sm">START</span>
+                                <div>
+                                    <div id="inspName" class="font-bold text-xs text-slate-900">Zona Start (0)</div>
+                                    <div id="inspMeta" class="text-[11px] text-slate-500">Luar Papan • Langkah 0</div>
+                                </div>
+                            </div>
+                            <span id="inspBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">START</span>
+                        </div>
+                        <p id="inspCategory" class="text-[11px] text-slate-500 mb-0.5">Titik keberangkatan pion</p>
+                        <p id="inspEffect" class="text-xs font-medium text-slate-700">Dadu 1 melangkah ke petak 1 — Hidrogen (H).</p>
+                    </div>
+
+                    <div class="absolute top-2.5 right-3 text-[11px] text-slate-400 bg-white/85 px-2.5 py-1 rounded-lg border border-slate-200/80 pointer-events-none">
+                        Klik petak untuk info • Scroll/Geser papan
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR KANAN RINGKAS: KLASEMEN, KONTROL DADU, ELECTRON & LOG -->
+            <aside class="w-full lg:w-[370px] flex flex-col gap-3 shrink-0">
+
+                <!-- 1. KLASEMEN MINI SEMUA PEMAIN -->
+                <div class="clean-panel rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Klasemen Pembalap</span>
+                        <span id="turnCounterBadge" class="text-[11px] font-mono-tech font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">Putaran 1</span>
+                    </div>
+                    <div id="scoreboardList" class="grid grid-cols-2 gap-1.5">
+                        <!-- Diisi JS -->
+                    </div>
+                </div>
+
+                <!-- 2. PANEL GILIRAN AKTIF, DADU & ELECTRON TOKEN -->
+                <div class="clean-panel rounded-2xl p-3.5 space-y-3 border-slate-300">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div id="activePlayerAvatar" class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm text-slate-900 border border-black/10 shrink-0">
+                                P1
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h2 id="activePlayerName" class="font-extrabold text-base text-slate-900 truncate">Pemain 1</h2>
+                                    <span id="activeShieldBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold shrink-0">
+                                        <svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/></svg> Shield
+                                    </span>
+                                </div>
+                                <p id="activePlayerPosText" class="text-xs text-slate-500 truncate">
+                                    Posisi: <strong class="text-slate-800">0 — START</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Indikator Electron Token (Maks 3) -->
+                        <div class="text-right shrink-0">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Electron (Maks 3)</div>
+                            <div id="electronSlots" class="flex items-center justify-end gap-1">
+                                <!-- 3 slot bola elektron -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Electron Surge (Tukar 2 Token) -->
+                    <button id="btnElectronSurge" class="w-full px-3 py-2 rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/80 text-left transition flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed">
+                        <div>
+                            <div class="text-xs font-bold text-sky-900"><svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg> Electron Surge</div>
+                            <div class="text-[11px] text-sky-700">Tukar 2 token: Maju +2 petak atau Ambil 1 kartu</div>
+                        </div>
+                        <span class="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-white text-sky-800 border border-sky-200">2 e⁻</span>
+                    </button>
+
+                    <!-- Area Dadu & Tombol Aksi Utama -->
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/90 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <div id="diceBox" class="w-12 h-12 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-xl font-extrabold text-slate-900 font-mono-tech shadow-sm">
+                                ?
+                            </div>
+                            <div>
+                                <div id="turnPhaseLabel" class="text-xs font-bold text-slate-800">Fase 1: Lempar Dadu</div>
+                                <div id="turnHintLabel" class="text-[11px] text-slate-500">Klik tombol untuk melangkah.</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-1.5 shrink-0">
+                            <button id="btnRollDice" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                                Lempar Dadu
+                            </button>
+                            <button id="btnEndTurn" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition active:scale-95">
+                                Selesai Giliran →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. LOG AKTIVITAS EKSPERIMEN -->
+                <div class="clean-panel rounded-2xl p-3 flex-1 flex flex-col min-h-[130px]">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Log Eksperimen</h3>
+                        <span id="deckRemainingBadge" class="text-[11px] font-mono-tech text-slate-500">Dek: 20</span>
+                    </div>
+                    <div id="gameLog" class="flex-1 overflow-y-auto space-y-1 text-[11px] font-mono-tech text-slate-600 max-h-[145px] pr-1">
+                        <!-- Pesan log -->
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- AREA BAWAH: TRAY KARTU ALA MAHJONG / CARD GAME            -->
+        <!-- ========================================================= -->
+        <div class="clean-panel rounded-3xl px-4 pt-3 pb-3.5 bg-white/95 border-slate-200 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Rak Kartu Pemain Aktif</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200">
+                        <span id="handCount">0</span> Reaction Card + 1 Catalyst Card
+                    </span>
+                </div>
+                <span class="text-[11px] text-slate-400">Arahkan kursor untuk melihat detail • Klik kartu untuk memainkan</span>
+            </div>
+
+            <!-- Baris Kartu Horizontal (Catalyst Card di Kiri + Reaction Cards di Kanan) -->
+            <div class="flex items-end gap-3 overflow-x-auto pt-3 pb-1 px-1 min-h-[188px]" id="bottomCardTray">
+                <!-- Slot Kartu Catalyst Role (Kartu Spesial Permanen 1x Pakai) -->
+                <div id="catalystCardSlot" class="shrink-0">
+                    <!-- Dirender JS sebagai kartu fisik vertikal -->
+                </div>
+
+                <!-- Pemisah Tipis antara Kartu Role & Tangan Reaction Card -->
+                <div class="h-36 w-px bg-slate-200 shrink-0 mx-1 self-center"></div>
+
+                <!-- Rak Reaction Card Pemain (Gaya Tangan Mahjong / Tabletop) -->
+                <div id="reactionHandList" class="flex items-end gap-2.5">
+                    <!-- Dirender JS sebagai deretan kartu fisik vertikal -->
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL INTERAKTIF (OVERLOAD, PILIHAN ROLE, PERTAHANAN, WIN) -->
+    <!-- ========================================================= -->
+    <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div id="modalCard" class="max-w-md w-full bg-white rounded-3xl p-6 border border-slate-200 shadow-2xl space-y-4 transform transition-all">
+            <div class="flex items-center gap-3">
+                <div id="modalIcon" class="w-11 h-11 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0">
+                    <svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='2'/><ellipse cx='12' cy='12' rx='10' ry='4'/><ellipse cx='12' cy='12' rx='4' ry='10'/></svg> 
+                </div>
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900">Judul Modal</h3>
+                    <p id="modalSubtitle" class="text-xs text-slate-500">Subjudul konteks</p>
+                </div>
+            </div>
+            <div id="modalBody" class="text-sm text-slate-600 space-y-3 leading-relaxed">
+                <!-- Konten dinamis -->
+            </div>
+            <div id="modalActions" class="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+                <!-- Tombol dinamis -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * DATA LENGKAP 118 UNSUR TABEL PERIODIK (1: HIDROGEN -> 118: OGANESSON)
+     * Indeks 0 = Zona START di luar papan spiral
+     * ============================================================================
+     */
+    const ELEMENTS_DATA = [
+        { z: 0, sym: "START", name: "Zona Start", group: "—", cat: "Titik Keberangkatan (Luar Papan)" },
+        { z: 1, sym: "H", name: "Hidrogen", group: "1", cat: "Nonlogam Reaktif" },
+        { z: 2, sym: "He", name: "Helium", group: "18", cat: "Gas Mulia" },
+        { z: 3, sym: "Li", name: "Litium", group: "1", cat: "Logam Alkali" },
+        { z: 4, sym: "Be", name: "Berilium", group: "2", cat: "Logam Alkali Tanah" },
+        { z: 5, sym: "B", name: "Boron", group: "13", cat: "Metaloid" },
+        { z: 6, sym: "C", name: "Karbon", group: "14", cat: "Nonlogam Reaktif" },
+        { z: 7, sym: "N", name: "Nitrogen", group: "15", cat: "Nonlogam Reaktif" },
+        { z: 8, sym: "O", name: "Oksigen", group: "16", cat: "Nonlogam Reaktif" },
+        { z: 9, sym: "F", name: "Fluorin", group: "17", cat: "Halogen" },
+        { z: 10, sym: "Ne", name: "Neon", group: "18", cat: "Gas Mulia" },
+        { z: 11, sym: "Na", name: "Natrium", group: "1", cat: "Logam Alkali" },
+        { z: 12, sym: "Mg", name: "Magnesium", group: "2", cat: "Logam Alkali Tanah" },
+        { z: 13, sym: "Al", name: "Aluminium", group: "13", cat: "Logam Pasca-Transisi" },
+        { z: 14, sym: "Si", name: "Silikon", group: "14", cat: "Metaloid" },
+        { z: 15, sym: "P", name: "Fosfor", group: "15", cat: "Nonlogam Reaktif" },
+        { z: 16, sym: "S", name: "Belerang", group: "16", cat: "Nonlogam Reaktif" },
+        { z: 17, sym: "Cl", name: "Klorin", group: "17", cat: "Halogen" },
+        { z: 18, sym: "Ar", name: "Argon", group: "18", cat: "Gas Mulia" },
+        { z: 19, sym: "K", name: "Kalium", group: "1", cat: "Logam Alkali" },
+        { z: 20, sym: "Ca", name: "Kalsium", group: "2", cat: "Logam Alkali Tanah" },
+        { z: 21, sym: "Sc", name: "Skandium", group: "3", cat: "Logam Transisi" },
+        { z: 22, sym: "Ti", name: "Titanium", group: "4", cat: "Logam Transisi" },
+        { z: 23, sym: "V", name: "Vanadium", group: "5", cat: "Logam Transisi" },
+        { z: 24, sym: "Cr", name: "Kromium", group: "6", cat: "Logam Transisi" },
+        { z: 25, sym: "Mn", name: "Mangan", group: "7", cat: "Logam Transisi" },
+        { z: 26, sym: "Fe", name: "Besi (Ferrum)", group: "8", cat: "Logam Transisi" },
+        { z: 27, sym: "Co", name: "Kobalt", group: "9", cat: "Logam Transisi" },
+        { z: 28, sym: "Ni", name: "Nikel", group: "10", cat: "Logam Transisi" },
+        { z: 29, sym: "Cu", name: "Tembaga (Cuprum)", group: "11", cat: "Logam Transisi" },
+        { z: 30, sym: "Zn", name: "Seng", group: "12", cat: "Logam Transisi" },
+        { z: 31, sym: "Ga", name: "Galium", group: "13", cat: "Logam Pasca-Transisi" },
+        { z: 32, sym: "Ge", name: "Germanium", group: "14", cat: "Metaloid" },
+        { z: 33, sym: "As", name: "Arsen", group: "15", cat: "Metaloid" },
+        { z: 34, sym: "Se", name: "Selenium", group: "16", cat: "Nonlogam Reaktif" },
+        { z: 35, sym: "Br", name: "Bromin", group: "17", cat: "Halogen" },
+        { z: 36, sym: "Kr", name: "Kripton", group: "18", cat: "Gas Mulia" },
+        { z: 37, sym: "Rb", name: "Rubidium", group: "1", cat: "Logam Alkali" },
+        { z: 38, sym: "Sr", name: "Stronsium", group: "2", cat: "Logam Alkali Tanah" },
+        { z: 39, sym: "Y", name: "Itrium", group: "3", cat: "Logam Transisi" },
+        { z: 40, sym: "Zr", name: "Zirkonium", group: "4", cat: "Logam Transisi" },
+        { z: 41, sym: "Nb", name: "Niobium", group: "5", cat: "Logam Transisi" },
+        { z: 42, sym: "Mo", name: "Molibdenum", group: "6", cat: "Logam Transisi" },
+        { z: 43, sym: "Tc", name: "Teknesium", group: "7", cat: "Logam Transisi" },
+        { z: 44, sym: "Ru", name: "Rutenium", group: "8", cat: "Logam Transisi" },
+        { z: 45, sym: "Rh", name: "Rodium", group: "9", cat: "Logam Transisi" },
+        { z: 46, sym: "Pd", name: "Paladium", group: "10", cat: "Logam Transisi" },
+        { z: 47, sym: "Ag", name: "Perak (Argentum)", group: "11", cat: "Logam Transisi" },
+        { z: 48, sym: "Cd", name: "Kadmium", group: "12", cat: "Logam Transisi" },
+        { z: 49, sym: "In", name: "Indium", group: "13", cat: "Logam Pasca-Transisi" },
+        { z: 50, sym: "Sn", name: "Timah (Stannum)", group: "14", cat: "Logam Pasca-Transisi" },
+        { z: 51, sym: "Sb", name: "Antimon", group: "15", cat: "Metaloid" },
+        { z: 52, sym: "Te", name: "Telurium", group: "16", cat: "Metaloid" },
+        { z: 53, sym: "I", name: "Iodin", group: "17", cat: "Halogen" },
+        { z: 54, sym: "Xe", name: "Xenon", group: "18", cat: "Gas Mulia" },
+        { z: 55, sym: "Cs", name: "Sesium", group: "1", cat: "Logam Alkali" },
+        { z: 56, sym: "Ba", name: "Barium", group: "2", cat: "Logam Alkali Tanah" },
+        { z: 57, sym: "La", name: "Lantanum", group: "Lantanida", cat: "Lantanida" },
+        { z: 58, sym: "Ce", name: "Serium", group: "Lantanida", cat: "Lantanida" },
+        { z: 59, sym: "Pr", name: "Praseodimium", group: "Lantanida", cat: "Lantanida" },
+        { z: 60, sym: "Nd", name: "Neodimium", group: "Lantanida", cat: "Lantanida" },
+        { z: 61, sym: "Pm", name: "Prometium", group: "Lantanida", cat: "Lantanida" },
+        { z: 62, sym: "Sm", name: "Samarium", group: "Lantanida", cat: "Lantanida" },
+        { z: 63, sym: "Eu", name: "Europium", group: "Lantanida", cat: "Lantanida" },
+        { z: 64, sym: "Gd", name: "Gadolinium", group: "Lantanida", cat: "Lantanida" },
+        { z: 65, sym: "Tb", name: "Terbium", group: "Lantanida", cat: "Lantanida" },
+        { z: 66, sym: "Dy", name: "Disprosium", group: "Lantanida", cat: "Lantanida" },
+        { z: 67, sym: "Ho", name: "Holmium", group: "Lantanida", cat: "Lantanida" },
+        { z: 68, sym: "Er", name: "Erbium", group: "Lantanida", cat: "Lantanida" },
+        { z: 69, sym: "Tm", name: "Tulium", group: "Lantanida", cat: "Lantanida" },
+        { z: 70, sym: "Yb", name: "Iterbium", group: "Lantanida", cat: "Lantanida" },
+        { z: 71, sym: "Lu", name: "Lutesium", group: "3", cat: "Lantanida" },
+        { z: 72, sym: "Hf", name: "Hafnium", group: "4", cat: "Logam Transisi" },
+        { z: 73, sym: "Ta", name: "Tantalum", group: "5", cat: "Logam Transisi" },
+        { z: 74, sym: "W", name: "Wolfram (Tungsten)", group: "6", cat: "Logam Transisi" },
+        { z: 75, sym: "Re", name: "Renium", group: "7", cat: "Logam Transisi" },
+        { z: 76, sym: "Os", name: "Osmium", group: "8", cat: "Logam Transisi" },
+        { z: 77, sym: "Ir", name: "Iridium", group: "9", cat: "Logam Transisi" },
+        { z: 78, sym: "Pt", name: "Platina", group: "10", cat: "Logam Transisi" },
+        { z: 79, sym: "Au", name: "Emas (Aurum)", group: "11", cat: "Logam Transisi" },
+        { z: 80, sym: "Hg", name: "Raksa (Merkuri)", group: "12", cat: "Logam Transisi" },
+        { z: 81, sym: "Tl", name: "Talium", group: "13", cat: "Logam Pasca-Transisi" },
+        { z: 82, sym: "Pb", name: "Timbal (Plumbum)", group: "14", cat: "Logam Pasca-Transisi" },
+        { z: 83, sym: "Bi", name: "Bismut", group: "15", cat: "Logam Pasca-Transisi" },
+        { z: 84, sym: "Po", name: "Polonium", group: "16", cat: "Metaloid Radioaktif" },
+        { z: 85, sym: "At", name: "Astatin", group: "17", cat: "Halogen Radioaktif" },
+        { z: 86, sym: "Rn", name: "Radon", group: "18", cat: "Gas Mulia Radioaktif" },
+        { z: 87, sym: "Fr", name: "Fransium", group: "1", cat: "Logam Alkali Radioaktif" },
+        { z: 88, sym: "Ra", name: "Radium", group: "2", cat: "Alkali Tanah Radioaktif" },
+        { z: 89, sym: "Ac", name: "Aktinium", group: "Aktinida", cat: "Aktinida" },
+        { z: 90, sym: "Th", name: "Torium", group: "Aktinida", cat: "Aktinida" },
+        { z: 91, sym: "Pa", name: "Protaktinium", group: "Aktinida", cat: "Aktinida" },
+        { z: 92, sym: "U", name: "Uranium", group: "Aktinida", cat: "Aktinida" },
+        { z: 93, sym: "Np", name: "Neptunium", group: "Aktinida", cat: "Aktinida" },
+        { z: 94, sym: "Pu", name: "Plutonium", group: "Aktinida", cat: "Aktinida" },
+        { z: 95, sym: "Am", name: "Amerisium", group: "Aktinida", cat: "Aktinida" },
+        { z: 96, sym: "Cm", name: "Kurium", group: "Aktinida", cat: "Aktinida" },
+        { z: 97, sym: "Bk", name: "Berkelium", group: "Aktinida", cat: "Aktinida" },
+        { z: 98, sym: "Cf", name: "Kalifornium", group: "Aktinida", cat: "Aktinida" },
+        { z: 99, sym: "Es", name: "Einsteinium", group: "Aktinida", cat: "Aktinida" },
+        { z: 100, sym: "Fm", name: "Fermium", group: "Aktinida", cat: "Aktinida" },
+        { z: 101, sym: "Md", name: "Mendelevium", group: "Aktinida", cat: "Aktinida" },
+        { z: 102, sym: "No", name: "Nobelium", group: "Aktinida", cat: "Aktinida" },
+        { z: 103, sym: "Lr", name: "Lawrensium", group: "3", cat: "Aktinida" },
+        { z: 104, sym: "Rf", name: "Ruterfordium", group: "4", cat: "Logam Transisi Superberat" },
+        { z: 105, sym: "Db", name: "Dubnium", group: "5", cat: "Logam Transisi Superberat" },
+        { z: 106, sym: "Sg", name: "Seaborgium", group: "6", cat: "Logam Transisi Superberat" },
+        { z: 107, sym: "Bh", name: "Bohrium", group: "7", cat: "Logam Transisi Superberat" },
+        { z: 108, sym: "Hs", name: "Hasium", group: "8", cat: "Logam Transisi Superberat" },
+        { z: 109, sym: "Mt", name: "Meitnerium", group: "9", cat: "Unsur Superberat" },
+        { z: 110, sym: "Ds", name: "Darmstadtium", group: "10", cat: "Unsur Superberat" },
+        { z: 111, sym: "Rg", name: "Roentgenium", group: "11", cat: "Unsur Superberat" },
+        { z: 112, sym: "Cn", name: "Kopernisium", group: "12", cat: "Logam Transisi Superberat" },
+        { z: 113, sym: "Nh", name: "Nihonium", group: "13", cat: "Unsur Superberat" },
+        { z: 114, sym: "Fl", name: "Flerovium", group: "14", cat: "Unsur Superberat" },
+        { z: 115, sym: "Mc", name: "Moskovium", group: "15", cat: "Unsur Superberat" },
+        { z: 116, sym: "Lv", name: "Livermorium", group: "16", cat: "Unsur Superberat" },
+        { z: 117, sym: "Ts", name: "Tenesin", group: "17", cat: "Halogen Superberat" },
+        { z: 118, sym: "Og", name: "Oganeson", group: "18", cat: "Gas Mulia Superberat (FINISH)" }
+    ];
+
+    /**
+     * ============================================================================
+     * KONFIGURASI PETAK KHUSUS, CHEMICAL BOND (TANGGA) & RADIOACTIVE DECAY (ULAR)
+     * Tidak ada petak yang saling tumpang tindih antar kategori!
+     * ============================================================================
+     */
+    const CHEMICAL_BONDS = {
+        4: 14,   // Be -> Si
+        9: 24,   // F -> Cr
+        15: 32,  // P -> Ge
+        21: 42,  // Sc -> Mo
+        28: 50,  // Ni -> Sn
+        36: 58,  // Kr -> Ce
+        45: 67,  // Rh -> Ho
+        53: 75,  // I -> Re
+        64: 86,  // Gd -> Rn
+        74: 95   // W -> Am
+    };
+
+    const RADIOACTIVE_DECAYS = {
+        16: 12,  // S -> Mg (-4)
+        27: 23,  // Co -> V (-4)
+        39: 35,  // Y -> Br (-4)
+        48: 44,  // Cd -> Ru (-4)
+        59: 55,  // Pr -> Cs (-4)
+        68: 64,  // Er -> Gd (-4)
+        78: 74,  // Pt -> W (-4)
+        88: 84,  // Ra -> Po (-4)
+        98: 94,  // Cf -> Pu (-4)
+        109: 105 // Mt -> Db (-4)
+    };
+
+    const REACTION_SPACES = [10, 18, 25, 34, 43, 52, 61, 71, 82, 92];
+    const ELECTRON_SPACES = [13, 22, 31, 41, 54, 65, 80, 99];
+
+    const SPECIAL_ELEMENTS = {
+        2:  { label: "Shield", desc: "He (Helium): Mendapat 1 Shield pelindung efek negatif." },
+        3:  { label: "Boost +2", desc: "Li (Litium): Maju tambahan +2 petak!" },
+        6:  { label: "Kartu Reaksi", desc: "C (Karbon): Ambil 1 Reaction Card dari dek." },
+        8:  { label: "Kartu Reaksi", desc: "O (Oksigen): Ambil 1 Reaction Card dari dek." },
+        11: { label: "Boost +2", desc: "Na (Natrium): Reaksi cepat! Maju +2 petak." },
+        17: { label: "Gangguan Cl", desc: "Cl (Klorin): Gangguan ringan! Mundur 1 petak (dapat diblokir)." },
+        26: { label: "Defense Fe", desc: "Fe (Besi): Pertahanan logam! Mendapat 1 Defense Shield." },
+        29: { label: "Electron +1", desc: "Cu (Tembaga): Mendapat +1 Electron Token (Maks 3)." },
+        47: { label: "Bonus Ag", desc: "Ag (Perak): Bonus Perak! Maju +2 petak." },
+        79: { label: "Bonus Emas", desc: "Au (Emas): Bonus Besar! Maju +4 petak." }
+    };
+
+    // 4 Catalyst Roles dengan gaya kartu minimalis
+    const CATALYST_ROLES = {
+        proton: {
+            id: "proton",
+            name: "Proton Catalyst",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='2'/><ellipse cx='12' cy='12' rx='10' ry='4'/><ellipse cx='12' cy='12' rx='4' ry='10'/></svg>",
+            abilityName: "Proton Boost",
+            accentText: "text-rose-700",
+            accentBg: "bg-rose-50",
+            accentBorder: "border-rose-200",
+            desc: "Tambah +3 langkah pada dadu (1x per game)."
+        },
+        electron: {
+            id: "electron",
+            name: "Electron Manipulator",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='9'/><path d='M8 12h8'/></svg>",
+            abilityName: "Electron Draw",
+            accentText: "text-sky-700",
+            accentBg: "bg-sky-50",
+            accentBorder: "border-sky-200",
+            desc: "Ambil 2 kartu, pilih 1 disimpan (1x per game)."
+        },
+        neutron: {
+            id: "neutron",
+            name: "Neutron Shield",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/></svg>",
+            abilityName: "Neutron Barrier",
+            accentText: "text-emerald-700",
+            accentBg: "bg-emerald-50",
+            accentBorder: "border-emerald-200",
+            desc: "Blokir 1 efek negatif (1x per game)."
+        },
+        photon: {
+            id: "photon",
+            name: "Photon Weaver",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg>",
+            abilityName: "Photon Shift",
+            accentText: "text-amber-700",
+            accentBg: "bg-amber-50",
+            accentBorder: "border-amber-200",
+            desc: "Geser lawan ±3 atau teleport ke depan (1x)."
+        }
+    };
+
+    // Template 5 Jenis Reaction Card (Gaya kartu fisik minimalis)
+    const REACTION_CARD_TYPES = [
+        {
+            id: "combustion",
+            name: "Combustion",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2z'/></svg>",
+            formula: "CH₄ + 2O₂ → CO₂ + 2H₂O",
+            tag: "GERAK",
+            headerBg: "bg-orange-50 text-orange-800 border-orange-200",
+            iconBg: "bg-orange-50/70",
+            desc: "Maju 3 petak secara langsung."
+        },
+        {
+            id: "noble_shield",
+            name: "Noble Gas Shield",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/></svg>",
+            formula: "Konfigurasi Oktet",
+            tag: "PERTAHANAN",
+            headerBg: "bg-emerald-50 text-emerald-800 border-emerald-200",
+            iconBg: "bg-emerald-50/70",
+            desc: "Pasang Shield untuk abaikan 1 efek negatif."
+        },
+        {
+            id: "electron_transfer",
+            name: "Electron Transfer",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg>",
+            formula: "e⁻ Donor → Acceptor",
+            tag: "SUMBER DAYA",
+            headerBg: "bg-sky-50 text-sky-800 border-sky-200",
+            iconBg: "bg-sky-50/70",
+            desc: "Ambil 1 Electron Token (Maks 3)."
+        },
+        {
+            id: "bond_formation",
+            name: "Bond Formation",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M9 15l6-6M8 11l-3 3a3.5 3.5 0 0 0 5 5l3-3M16 13l3-3a3.5 3.5 0 0 0-5-5l-3 3'/></svg>",
+            formula: "A + B → A—B",
+            tag: "LOMPATAN",
+            headerBg: "bg-teal-50 text-teal-800 border-teal-200",
+            iconBg: "bg-teal-50/70",
+            desc: "Maju ke Chemical Bond terdekat di depan."
+        },
+        {
+            id: "neutralization",
+            name: "Neutralization",
+            icon: "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M9 3h6M10 3v6L4 20h16L14 9V3'/></svg>",
+            formula: "H⁺ + OH⁻ → H₂O",
+            tag: "PENETRAL",
+            headerBg: "bg-violet-50 text-violet-800 border-violet-200",
+            iconBg: "bg-violet-50/70",
+            desc: "Pasang penetral untuk batalkan 1 efek negatif."
+        }
+    ];
+
+    // Warna pastel/soft kontras untuk pion pemain di papan terang
+    const PLAYER_COLORS = [
+        { name: "Sky", hex: "#38bdf8" },
+        { name: "Amber", hex: "#fbbf24" },
+        { name: "Rose", hex: "#fb7185" },
+        { name: "Emerald", hex: "#34d399" }
+    ];
+
+    /**
+     * ============================================================================
+     * STATE GLOBAL PERMAINAN
+     * ============================================================================
+     */
+    let setupConfig = {
+        playerCount: 2,
+        players: [
+            { name: "Pemain 1", role: "proton" },
+            { name: "Pemain 2", role: "electron" },
+            { name: "Pemain 3", role: "neutron" },
+            { name: "Pemain 4", role: "photon" }
+        ]
+    };
+
+    let gameState = {
+        started: false,
+        round: 1,
+        currentPlayerIdx: 0,
+        phase: "ROLL", // ROLL | ANIMATING | ACTION | GAMEOVER
+        lastDiceRoll: null,
+        protonBoostQueued: false,
+        players: [],
+        deck: [],
+        discardPile: [],
+        tileCoords: [], // indeks 0 = START di luar spiral, indeks 1..118 = petak unsur
+        hoveredTile: null,
+        selectedTile: 0
+    };
+
+    let camera = {
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+    };
+
+    /**
+     * ============================================================================
+     * INISIALISASI SETUP SCREEN
+     * ============================================================================
+     */
+    function initSetupUI() {
+        const countBtns = document.querySelectorAll(".count-btn");
+        countBtns.forEach(btn => {
+            btn.addEventListener("click", () => {
+                setupConfig.playerCount = parseInt(btn.dataset.count, 10);
+                countBtns.forEach(b => {
+                    const active = parseInt(b.dataset.count, 10) === setupConfig.playerCount;
+                    b.className = active
+                        ? "count-btn px-4 py-2 rounded-xl font-bold text-sm bg-slate-900 text-white shadow-sm transition"
+                        : "count-btn px-4 py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition";
+                });
+                renderSetupPlayers();
+            });
+        });
+        renderSetupPlayers();
+    }
+
+    function renderSetupPlayers() {
+        const container = document.getElementById("playerSetupList");
+        container.innerHTML = "";
+        for (let i = 0; i < setupConfig.playerCount; i++) {
+            const p = setupConfig.players[i];
+            const color = PLAYER_COLORS[i];
+            const card = document.createElement("div");
+            card.className = "p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col gap-2.5";
+            card.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-xs text-slate-900 border border-black/10 shrink-0" style="background:${color.hex}">
+                        P${i + 1}
+                    </span>
+                    <input type="text" data-idx="${i}" value="${p.name}" maxlength="16"
+                        class="player-name-input w-full bg-white border border-slate-300 focus:border-slate-900 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 outline-none"
+                        placeholder="Nama Pemain ${i + 1}">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Catalyst Role:</label>
+                    <select data-idx="${i}" class="player-role-select w-full bg-white border border-slate-300 focus:border-slate-900 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 outline-none">
+                        <option value="proton" ${p.role === "proton" ? "selected" : ""}>Proton Catalyst (+3 Langkah)</option>
+                        <option value="electron" ${p.role === "electron" ? "selected" : ""}>Electron Manipulator (Ambil 2 Pilih 1)</option>
+                        <option value="neutron" ${p.role === "neutron" ? "selected" : ""}>Neutron Shield (Blokir 1 Efek Negatif)</option>
+                        <option value="photon" ${p.role === "photon" ? "selected" : ""}>Photon Weaver (Geser Lawan / Teleport)</option>
+                    </select>
+                </div>
+            `;
+            container.appendChild(card);
+        }
+
+        document.querySelectorAll(".player-name-input").forEach(inp => {
+            inp.addEventListener("input", e => {
+                const idx = parseInt(e.target.dataset.idx, 10);
+                setupConfig.players[idx].name = e.target.value.trim() || `Pemain ${idx + 1}`;
+            });
+        });
+
+        document.querySelectorAll(".player-role-select").forEach(sel => {
+            sel.addEventListener("change", e => {
+                const idx = parseInt(e.target.dataset.idx, 10);
+                setupConfig.players[idx].role = e.target.value;
+            });
+        });
+    }
+
+    /**
+     * ============================================================================
+     * PEMBANGUNAN DEK REACTION CARD (20 KARTU)
+     * ============================================================================
+     */
+    function buildReactionDeck() {
+        const deck = [];
+        for (let copy = 0; copy < 4; copy++) {
+            REACTION_CARD_TYPES.forEach((tpl, idx) => {
+                deck.push({
+                    uid: `${tpl.id}_${copy}_${idx}`,
+                    ...tpl
+                });
+            });
+        }
+        return shuffleArray(deck);
+    }
+
+    function shuffleArray(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function drawOneReactionCard() {
+        if (gameState.deck.length === 0) {
+            if (gameState.discardPile.length === 0) {
+                gameState.deck = buildReactionDeck();
+            } else {
+                gameState.deck = shuffleArray(gameState.discardPile);
+                gameState.discardPile = [];
+                addLog("Dek Reaction Card habis, kartu buangan dikocok ulang.");
+            }
+        }
+        const card = gameState.deck.pop();
+        updateDeckBadge();
+        return card;
+    }
+
+    /**
+     * ============================================================================
+     * MEMULAI PERMAINAN (POSISI AWAL = 0 / START DI LUAR PETAK 1)
+     * ============================================================================
+     */
+    document.getElementById("btnStartGame").addEventListener("click", startGame);
+    document.getElementById("btnResetSetup").addEventListener("click", () => {
+        showModal(
+            "↺",
+            "Kembali ke Layar Setup?",
+            "Progres balapan saat ini akan direset.",
+            "<p>Apakah Anda yakin ingin mengakhiri sesi playtest ini dan kembali ke pengaturan pemain?</p>",
+            [
+                {
+                    label: "Batal",
+                    cls: "px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold",
+                    onClick: closeModal
+                },
+                {
+                    label: "Ya, Reset Game",
+                    cls: "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold",
+                    onClick: () => {
+                        closeModal();
+                        document.getElementById("gameScreen").classList.add("hidden");
+                        document.getElementById("btnResetSetup").classList.add("hidden");
+                        document.getElementById("setupScreen").classList.remove("hidden");
+                    }
+                }
+            ]
+        );
+    });
+
+    function startGame() {
+        gameState.started = true;
+        gameState.round = 1;
+        gameState.currentPlayerIdx = 0;
+        gameState.phase = "ROLL";
+        gameState.lastDiceRoll = null;
+        gameState.protonBoostQueued = false;
+        gameState.deck = buildReactionDeck();
+        gameState.discardPile = [];
+        gameState.players = [];
+
+        for (let i = 0; i < setupConfig.playerCount; i++) {
+            const cfg = setupConfig.players[i];
+            gameState.players.push({
+                id: i,
+                name: cfg.name || `Pemain ${i + 1}`,
+                color: PLAYER_COLORS[i].hex,
+                role: cfg.role,
+                abilityUsed: false,
+                pos: 0,       // POSISI AWAL 0 = Zona START tepat di pusat spiral (sebelum 1: H)
+                visualPos: 0, // Posisi visual untuk animasi
+                electrons: 0,
+                shield: false,
+                hand: [],     // TANGAN KOSONG DI AWAL PERMAINAN (hanya memegang Catalyst Role Card)
+                stats: {
+                    turns: 0,
+                    bonds: 0,
+                    decays: 0,
+                    overloads: 0
+                }
+            });
+        }
+
+        document.getElementById("setupScreen").classList.add("hidden");
+        document.getElementById("gameScreen").classList.remove("hidden");
+        document.getElementById("btnResetSetup").classList.remove("hidden");
+        document.getElementById("gameLog").innerHTML = "";
+
+        resizeCanvas();
+        resetCamera();
+        updateAllUI();
+        inspectElementTile(0);
+
+        addLog(`Eksperimen dimulai! Semua pemain mulai dari pusat START (0) dengan tangan kosong (hanya 1 Catalyst Role Card).`);
+        addLog(`Giliran pertama: ${getCurrentPlayer().name}.`);
+    }
+
+    function getCurrentPlayer() {
+        return gameState.players[gameState.currentPlayerIdx];
+    }
+
+    /**
+     * ============================================================================
+     * LOGIKA PAPAN SPIRAL & KLASIFIKASI PETAK (PALET MINIMALIS PASTEL)
+     * ============================================================================
+     */
+    function getTileTypeInfo(z) {
+        if (z === 0) {
+            return {
+                type: "START",
+                label: "START (0)",
+                fill: "#303a5c",
+                stroke: "#303a5c",
+                badgeColor: "#303a5c",
+                desc: "Titik pusat START (0). Lempar dadu 1 untuk masuk ke petak 1 — Hidrogen (H), dadu 2 ke 2 — Helium (He)."
+            };
+        }
+        if (z === 118) {
+            return {
+                type: "FINISH",
+                label: "FINISH",
+                fill: "#fef3c7",
+                stroke: "#d97706",
+                badgeColor: "#b45309",
+                desc: "Oganesson (118) — Capai tepat di petak ini untuk menang!"
+            };
+        }
+        if (CHEMICAL_BONDS[z]) {
+            const target = CHEMICAL_BONDS[z];
+            return {
+                type: "BOND",
+                label: "CHEMICAL BOND",
+                fill: "#d1fae5",
+                stroke: "#059669",
+                badgeColor: "#047857",
+                target,
+                desc: `Chemical Bond! Melompat maju dari ${z} (${ELEMENTS_DATA[z].sym}) ke ${target} (${ELEMENTS_DATA[target].sym}).`
+            };
+        }
+        if (RADIOACTIVE_DECAYS[z]) {
+            const target = RADIOACTIVE_DECAYS[z];
+            return {
+                type: "DECAY",
+                label: "RADIOACTIVE DECAY",
+                fill: "#ffe4e6",
+                stroke: "#e11d48",
+                badgeColor: "#be123c",
+                target,
+                desc: `Radioactive Decay! Mundur dari ${z} (${ELEMENTS_DATA[z].sym}) ke ${target} (${ELEMENTS_DATA[target].sym}).`
+            };
+        }
+        if (SPECIAL_ELEMENTS[z]) {
+            return {
+                type: "SPECIAL",
+                label: SPECIAL_ELEMENTS[z].label.toUpperCase(),
+                fill: "#fef9c3",
+                stroke: "#ca8a04",
+                badgeColor: "#a16207",
+                desc: `${SPECIAL_ELEMENTS[z].desc}`
+            };
+        }
+        if (REACTION_SPACES.includes(z)) {
+            return {
+                type: "REACTION",
+                label: "REACTION",
+                fill: "#ede9fe",
+                stroke: "#7c3aed",
+                badgeColor: "#6d28d9",
+                desc: "Ruang Reaksi: Ambil 1 Reaction Card dari dek."
+            };
+        }
+        if (ELECTRON_SPACES.includes(z)) {
+            return {
+                type: "ELECTRON",
+                label: "ELECTRON",
+                fill: "#e0f2fe",
+                stroke: "#0284c7",
+                badgeColor: "#0369a1",
+                desc: "Zona Elektron: Dapatkan 1 Electron Token (Maks 3)."
+            };
+        }
+        return {
+            type: "NORMAL",
+            label: "ELEMENT",
+            fill: "#ffffff",
+            stroke: "#cbd5e1",
+            badgeColor: "#64748b",
+            desc: "Petak unsur normal. Aman tanpa efek tambahan."
+        };
+    }
+
+    /**
+     * Menghitung koordinat:
+     * - Indeks 0: START tepat di titik pusat spiral (cx, cy)
+     * - Indeks 1..118: Spiral Archimedean memutar keluar dari sekitar pusat (1: H) ke (118: Og)
+     */
+    function computeSpiralCoordinates(width, height) {
+        const cx = width / 2;
+        const cy = height / 2;
+        const maxRadius = Math.min(width, height) * 0.44;
+        const startRadius = Math.max(36, maxRadius * 0.14);
+
+        const turns = 4.75;
+        const totalTheta = turns * Math.PI * 2;
+        const b = (maxRadius - startRadius) / totalTheta;
+
+        const samples = 3000;
+        const dTheta = totalTheta / samples;
+        const arcLengths = [0];
+        let totalLen = 0;
+
+        for (let i = 1; i <= samples; i++) {
+            const th = i * dTheta;
+            const r = startRadius + b * th;
+            const ds = Math.sqrt(r * r + b * b) * dTheta;
+            totalLen += ds;
+            arcLengths.push(totalLen);
+        }
+
+        const tileRadius = Math.max(10.5, Math.min(16.5, maxRadius / 24.5));
+
+        // Posisi START (indeks 0): Tepat di pusat spiral (cx, cy) sebelum petak 1 (H)
+        const coords = [
+            {
+                z: 0,
+                x: cx,
+                y: cy,
+                r: Math.max(18, startRadius * 0.62)
+            }
+        ];
+
+        for (let z = 1; z <= 118; z++) {
+            const targetArc = ((z - 1) / 117) * totalLen;
+            let low = 0, high = samples;
+            while (low < high) {
+                const mid = (low + high) >> 1;
+                if (arcLengths[mid] < targetArc) low = mid + 1;
+                else high = mid;
+            }
+            const theta = low * dTheta - Math.PI / 2;
+            const r = startRadius + b * (low * dTheta);
+            coords[z] = {
+                z,
+                x: cx + r * Math.cos(theta),
+                y: cy + r * Math.sin(theta),
+                r: tileRadius
+            };
+        }
+        gameState.tileCoords = coords;
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING PAPAN SPIRAL MINIMALIS PADA HTML5 CANVAS
+     * ============================================================================
+     */
+    const canvas = document.getElementById("spiralCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+        const wrapper = document.getElementById("canvasWrapper");
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        canvas.style.width = `${rect.width}px`;
+        canvas.style.height = `${rect.height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeSpiralCoordinates(rect.width, rect.height);
+        drawBoard();
+    }
+
+    window.addEventListener("resize", () => {
+        if (gameState.started) resizeCanvas();
+    });
+
+    function drawBoard() {
+        const wrapper = document.getElementById("canvasWrapper");
+        if (!wrapper || !gameState.tileCoords.length) return;
+        const w = wrapper.clientWidth;
+        const h = wrapper.clientHeight;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Titik-titik kisi kertas laboratorium minimalis (dot grid)
+        ctx.save();
+        ctx.fillStyle = "#e2e8f0";
+        const gridStep = 28;
+        for (let gx = 14; gx < w; gx += gridStep) {
+            for (let gy = 14; gy < h; gy += gridStep) {
+                ctx.fillRect(gx, gy, 1.5, 1.5);
+            }
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(camera.offsetX, camera.offsetY);
+        ctx.scale(camera.scale, camera.scale);
+
+        const coords = gameState.tileCoords;
+
+        // 0. Garis penghubung dari pusat START (0) menuju Petak 1 (H)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(coords[0].x, coords[0].y);
+        ctx.lineTo(coords[1].x, coords[1].y);
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.restore();
+
+        // 1. Lintasan spiral utama penghubung petak 1 -> 118
+        ctx.beginPath();
+        ctx.moveTo(coords[1].x, coords[1].y);
+        for (let z = 2; z <= 118; z++) {
+            ctx.lineTo(coords[z].x, coords[z].y);
+        }
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = coords[1].r * 1.45;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+
+        // 2. Garis penghubung CHEMICAL BOND (Tangga - Hijau Sage dengan panah maju)
+        Object.entries(CHEMICAL_BONDS).forEach(([fromStr, to]) => {
+            const from = parseInt(fromStr, 10);
+            drawConnectorArc(coords[from], coords[to], "#10b981", false);
+        });
+
+        // 3. Garis penghubung RADIOACTIVE DECAY (Ular - Coral / Rose putus-putus dengan panah mundur)
+        Object.entries(RADIOACTIVE_DECAYS).forEach(([fromStr, to]) => {
+            const from = parseInt(fromStr, 10);
+            drawConnectorArc(coords[from], coords[to], "#f43f5e", true);
+        });
+
+        // 4. Gambar Zona START (Indeks 0) tepat di pusat spiral
+        drawStartDock(coords[0]);
+
+        // 5. Gambar 118 Petak Unsur (1..118)
+        for (let z = 1; z <= 118; z++) {
+            const c = coords[z];
+            const el = ELEMENTS_DATA[z];
+            const info = getTileTypeInfo(z);
+            const isHovered = gameState.hoveredTile === z;
+            const isSelected = gameState.selectedTile === z;
+
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.r + (isHovered || isSelected ? 2.5 : 0), 0, Math.PI * 2);
+
+            ctx.fillStyle = info.fill;
+            ctx.fill();
+
+            ctx.lineWidth = isSelected ? 2.4 : 1.4;
+            ctx.strokeStyle = isSelected ? "#303a5c" : info.stroke;
+            ctx.stroke();
+
+            // Nomor Atom kecil di bagian atas petak
+            ctx.fillStyle = "#64748b";
+            ctx.font = `600 ${Math.max(6.5, c.r * 0.44)}px 'JetBrains Mono', monospace`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(z, c.x, c.y - c.r * 0.43);
+
+            // Simbol Unsur Kimia di tengah petak
+            ctx.fillStyle = "#303a5c";
+            ctx.font = `800 ${Math.max(8.5, c.r * 0.68)}px 'Inter', sans-serif`;
+            ctx.fillText(el.sym, c.x, c.y + c.r * 0.22);
+        }
+
+        // 6. Gambar Pion Pemain (termasuk yang masih berada di START = 0)
+        drawPlayerTokens(coords);
+
+        ctx.restore();
+    }
+
+    function drawStartDock(c) {
+        const isSelected = gameState.selectedTile === 0;
+        const isHovered = gameState.hoveredTile === 0;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r + (isSelected || isHovered ? 2.5 : 0), 0, Math.PI * 2);
+        ctx.fillStyle = "#303a5c";
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 3 : 2;
+        ctx.strokeStyle = isSelected ? "#38bdf8" : "#475569";
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 ${Math.max(8, c.r * 0.44)}px 'Inter', sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("START", c.x, c.y - c.r * 0.22);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `600 ${Math.max(7, c.r * 0.36)}px 'JetBrains Mono', monospace`;
+        ctx.fillText("0", c.x, c.y + c.r * 0.32);
+        ctx.restore();
+    }
+
+    function drawConnectorArc(p1, p2, color, isDashed) {
+        ctx.save();
+        ctx.beginPath();
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const ctrlX = midX - dy * 0.16;
+        const ctrlY = midY + dx * 0.16;
+
+        ctx.moveTo(p1.x, p1.y);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, p2.x, p2.y);
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2.2;
+        if (isDashed) ctx.setLineDash([4, 4]);
+        ctx.stroke();
+
+        // Gambar ujung panah arah perpindahan di titik tujuan (p2)
+        const angle = Math.atan2(p2.y - ctrlY, p2.x - ctrlX);
+        const headLen = 7;
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(p2.x, p2.y);
+        ctx.lineTo(p2.x - headLen * Math.cos(angle - Math.PI / 6), p2.y - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(p2.x - headLen * Math.cos(angle + Math.PI / 6), p2.y - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawPlayerTokens(coords) {
+        const groups = {};
+        gameState.players.forEach(p => {
+            const tileIdx = Math.round(p.visualPos);
+            if (!groups[tileIdx]) groups[tileIdx] = [];
+            groups[tileIdx].push(p);
+        });
+
+        Object.entries(groups).forEach(([tileStr, playersOnTile]) => {
+            const tileIdx = Math.max(0, Math.min(118, parseInt(tileStr, 10)));
+            const base = coords[tileIdx];
+            const count = playersOnTile.length;
+
+            playersOnTile.forEach((p, i) => {
+                const angle = (i / count) * Math.PI * 2 - Math.PI / 4;
+                const spread = count === 1 ? 0 : (tileIdx === 0 ? base.r * 0.55 : base.r * 0.5);
+                const px = base.x + Math.cos(angle) * spread;
+                const py = base.y + Math.sin(angle) * spread;
+                const tokenR = Math.max(6.5, (tileIdx === 0 ? 8 : base.r * 0.52));
+
+                const isCurrent = p.id === gameState.currentPlayerIdx;
+
+                if (isCurrent) {
+                    ctx.beginPath();
+                    ctx.arc(px, py, tokenR + 3.5, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+                    ctx.fill();
+                }
+
+                ctx.beginPath();
+                ctx.arc(px, py, tokenR, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.lineWidth = 1.8;
+                ctx.strokeStyle = "#303a5c";
+                ctx.stroke();
+
+                ctx.fillStyle = "#303a5c";
+                ctx.font = `800 ${Math.max(7, tokenR * 0.92)}px 'Inter', sans-serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(`P${p.id + 1}`, px, py + 0.5);
+            });
+        });
+    }
+
+    /**
+     * ============================================================================
+     * INTERAKSI MOUSE & TOUCH PADA CANVAS
+     * ============================================================================
+     */
+    function resetCamera() {
+        camera.scale = 1;
+        camera.offsetX = 0;
+        camera.offsetY = 0;
+        drawBoard();
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+        camera.scale = Math.min(2.6, camera.scale + 0.25);
+        drawBoard();
+    });
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+        camera.scale = Math.max(0.75, camera.scale - 0.25);
+        drawBoard();
+    });
+    document.getElementById("btnResetView").addEventListener("click", resetCamera);
+
+    canvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.14 : -0.14;
+        camera.scale = Math.max(0.75, Math.min(2.8, camera.scale + delta));
+        drawBoard();
+    }, { passive: false });
+
+    canvas.addEventListener("mousedown", e => {
+        camera.isDragging = true;
+        camera.dragStartX = e.clientX - camera.offsetX;
+        camera.dragStartY = e.clientY - camera.offsetY;
+    });
+
+    window.addEventListener("mousemove", e => {
+        if (camera.isDragging) {
+            camera.offsetX = e.clientX - camera.dragStartX;
+            camera.offsetY = e.clientY - camera.dragStartY;
+            drawBoard();
+            return;
+        }
+        if (!gameState.started) return;
+        const hit = getTileAtClientPos(e.clientX, e.clientY);
+        if (hit !== gameState.hoveredTile) {
+            gameState.hoveredTile = hit;
+            if (hit !== null) inspectElementTile(hit);
+            drawBoard();
+        }
+    });
+
+    window.addEventListener("mouseup", () => {
+        camera.isDragging = false;
+    });
+
+    canvas.addEventListener("click", e => {
+        const hit = getTileAtClientPos(e.clientX, e.clientY);
+        if (hit !== null) {
+            gameState.selectedTile = hit;
+            inspectElementTile(hit);
+            drawBoard();
+        }
+    });
+
+    function getTileAtClientPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const worldX = (clientX - rect.left - camera.offsetX) / camera.scale;
+        const worldY = (clientY - rect.top - camera.offsetY) / camera.scale;
+
+        for (let z = 0; z <= 118; z++) {
+            const c = gameState.tileCoords[z];
+            if (!c) continue;
+            const dist = Math.hypot(worldX - c.x, worldY - c.y);
+            if (dist <= c.r + 4) return z;
+        }
+        return null;
+    }
+
+    function inspectElementTile(z) {
+        const el = ELEMENTS_DATA[z];
+        const info = getTileTypeInfo(z);
+        const box = document.getElementById("tileInspector");
+        box.classList.remove("hidden");
+
+        document.getElementById("inspSymbol").textContent = el.sym;
+        document.getElementById("inspName").textContent = el.name;
+        document.getElementById("inspMeta").textContent = z === 0 ? "Pusat Spiral • Posisi 0" : `No. Atom: ${el.z} • Golongan: ${el.group}`;
+        document.getElementById("inspCategory").textContent = `Kategori: ${el.cat}`;
+        document.getElementById("inspEffect").textContent = info.desc;
+
+        const badge = document.getElementById("inspBadge");
+        badge.textContent = info.label;
+        badge.style.color = info.badgeColor;
+    }
+
+    /**
+     * ============================================================================
+     * MEKANIK INTI GILIRAN: LEMPAR DADU & RESOLUSI PETAK DETERMINISTIK
+     * ============================================================================
+     */
+    const btnRollDice = document.getElementById("btnRollDice");
+    const btnEndTurn = document.getElementById("btnEndTurn");
+
+    btnRollDice.addEventListener("click", handleRollDice);
+    btnEndTurn.addEventListener("click", nextTurn);
+
+    async function handleRollDice() {
+        if (gameState.phase !== "ROLL") return;
+        const player = getCurrentPlayer();
+        gameState.phase = "ANIMATING";
+        btnRollDice.disabled = true;
+        updateBottomCardTray();
+
+        const diceBox = document.getElementById("diceBox");
+        diceBox.classList.add("dice-rolling");
+
+        for (let i = 0; i < 8; i++) {
+            diceBox.textContent = Math.floor(Math.random() * 6) + 1;
+            await sleep(45);
+        }
+        diceBox.classList.remove("dice-rolling");
+
+        const roll = Math.floor(Math.random() * 6) + 1;
+        gameState.lastDiceRoll = roll;
+        player.stats.turns += 1;
+
+        let totalSteps = roll;
+        if (gameState.protonBoostQueued) {
+            totalSteps += 3;
+            gameState.protonBoostQueued = false;
+            diceBox.textContent = `${roll}+3`;
+            addLog(`${player.name} melempar ${roll} + Proton Boost (+3) = ${totalSteps} langkah!`);
+        } else {
+            diceBox.textContent = roll;
+            addLog(`${player.name} melempar dadu: ${roll}.`);
+        }
+
+        const targetPos = player.pos + totalSteps;
+        if (targetPos > 118) {
+            addLog(`${player.name} butuh angka pas untuk mendarat di 118 (Og)! Tetap di ${player.pos} (${ELEMENTS_DATA[player.pos].sym}).`);
+            enterActionPhase();
+            return;
+        }
+
+        await animatePlayerMovement(player, targetPos);
+        await resolveSpaceEffect(player);
+    }
+
+    async function animatePlayerMovement(player, destination) {
+        const clampedDest = Math.max(0, Math.min(118, destination));
+        const stepDir = clampedDest >= player.pos ? 1 : -1;
+        while (player.pos !== clampedDest) {
+            player.pos += stepDir;
+            player.visualPos = player.pos;
+            gameState.selectedTile = player.pos;
+            inspectElementTile(player.pos);
+            drawBoard();
+            updateScoreboard();
+            updateActivePlayerHeader();
+            await sleep(115);
+        }
+    }
+
+    /**
+     * Resolusi efek petak tempat pemain berhenti (termasuk rantai efek bila ada)
+     */
+    async function resolveSpaceEffect(player, depth = 0) {
+        if (depth > 4) {
+            enterActionPhase();
+            return;
+        }
+        const z = player.pos;
+        if (z === 0) {
+            enterActionPhase();
+            return;
+        }
+
+        const el = ELEMENTS_DATA[z];
+        const info = getTileTypeInfo(z);
+
+        // 1. Cek Kemenangan (118 Oganesson)
+        if (z === 118) {
+            gameState.phase = "GAMEOVER";
+            updateAllUI();
+            addLog(`${player.name} mencapai 118 — OGANESSON (Og) dan memenangkan permainan!`);
+            showVictoryModal(player);
+            return;
+        }
+
+        // 2. Chemical Bond (Pengganti Tangga — langsung melompat ke petak tujuan!)
+        if (CHEMICAL_BONDS[z] !== undefined) {
+            const dest = CHEMICAL_BONDS[z];
+            player.stats.bonds += 1;
+            addLog(`CHEMICAL BOND! ${player.name} mendarat di ${z} (${el.sym}) dan melompat maju ke ${dest} (${ELEMENTS_DATA[dest].sym})!`);
+            await sleep(280);
+            await animatePlayerMovement(player, dest);
+            if (player.pos === 118) {
+                gameState.phase = "GAMEOVER";
+                updateAllUI();
+                showVictoryModal(player);
+                return;
+            }
+            enterActionPhase();
+            return;
+        }
+
+        // 3. Radioactive Decay (Pengganti Ular — mundur 4 petak kecuali diblokir)
+        if (RADIOACTIVE_DECAYS[z] !== undefined) {
+            const dest = RADIOACTIVE_DECAYS[z];
+            player.stats.decays += 1;
+            addLog(`RADIOACTIVE DECAY! ${player.name} mendarat di ${z} (${el.sym})! Seharusnya mundur ke ${dest} (${ELEMENTS_DATA[dest].sym}).`);
+            const blocked = await offerNegativeEffectDefense(
+                player,
+                `Radioactive Decay di ${z} (${el.sym})`,
+                `Kamu akan meluruh mundur ke petak ${dest} (${ELEMENTS_DATA[dest].sym}).`
+            );
+            if (!blocked) {
+                await animatePlayerMovement(player, dest);
+            }
+            enterActionPhase();
+            return;
+        }
+
+        // 4. Reaction Space (Ambil 1 Reaction Card ke tangan)
+        if (REACTION_SPACES.includes(z)) {
+            const card = drawOneReactionCard();
+            player.hand.push(card);
+            addLog(`${player.name} mendarat di Reaction Space (${z} ${el.sym}) & mengambil kartu: ${card.name}!`);
+            enterActionPhase();
+            return;
+        }
+
+        // 5. Electron Space (Ambil +1 Electron Token, cek Electron Overload)
+        if (ELECTRON_SPACES.includes(z)) {
+            addLog(`${player.name} mendarat di Electron Space (${z} ${el.sym})!`);
+            await grantElectronToken(player, 1);
+            enterActionPhase();
+            return;
+        }
+
+        // 6. Special Elements (He, Li, C, O, Na, Cl, Fe, Cu, Ag, Au)
+        if (SPECIAL_ELEMENTS[z]) {
+            addLog(`Special Element ${z} (${el.sym}): ${SPECIAL_ELEMENTS[z].desc}`);
+            await applySpecialElement(player, z, depth);
+            if (player.pos === 118) {
+                gameState.phase = "GAMEOVER";
+                updateAllUI();
+                showVictoryModal(player);
+                return;
+            }
+            enterActionPhase();
+            return;
+        }
+
+        // 7. Normal Element
+        addLog(`${player.name} berhenti di ${z} — ${el.name} (${el.sym}).`);
+        enterActionPhase();
+    }
+
+    async function applySpecialElement(player, z, depth = 0) {
+        switch (z) {
+            case 2: // He: Shield
+            case 26: // Fe: Defense
+                player.shield = true;
+                addLog(`${player.name} memperoleh Shield pelindung aktif!`);
+                break;
+            case 3: // Li: Boost +2
+                await animatePlayerMovement(player, Math.min(118, player.pos + 2));
+                await resolveSpaceEffect(player, depth + 1);
+                break;
+            case 6: // C: Ambil Reaction Card
+            case 8: // O: Ambil Reaction Card
+                const c = drawOneReactionCard();
+                player.hand.push(c);
+                addLog(`${player.name} mendapat Reaction Card: ${c.name}.`);
+                break;
+            case 11: // Na: Boost +2
+                await animatePlayerMovement(player, Math.min(118, player.pos + 2));
+                await resolveSpaceEffect(player, depth + 1);
+                break;
+            case 17: // Cl: Gangguan ringan (mundur 1 petak kecuali diblokir)
+                const blockedCl = await offerNegativeEffectDefense(
+                    player,
+                    "Gangguan Klorin (17 Cl)",
+                    "Reaksi halogen mendorongmu mundur 1 petak."
+                );
+                if (!blockedCl) {
+                    const back = Math.max(1, player.pos - 1);
+                    addLog(`Gangguan Klorin! ${player.name} mundur 1 petak ke ${back} (${ELEMENTS_DATA[back].sym}).`);
+                    await animatePlayerMovement(player, back);
+                }
+                break;
+            case 29: // Cu: Electron Token
+                await grantElectronToken(player, 1);
+                break;
+            case 47: // Ag: Bonus +2
+                await animatePlayerMovement(player, Math.min(118, player.pos + 2));
+                await resolveSpaceEffect(player, depth + 1);
+                break;
+            case 79: // Au: Bonus besar +4
+                await animatePlayerMovement(player, Math.min(118, player.pos + 4));
+                await resolveSpaceEffect(player, depth + 1);
+                break;
+        }
+    }
+
+    /**
+     * ============================================================================
+     * MEKANIK ELECTRON TOKEN & ELECTRON OVERLOAD (MAKS 3 TOKEN)
+     * ============================================================================
+     */
+    function grantElectronToken(player, amount = 1) {
+        return new Promise(async resolve => {
+            for (let i = 0; i < amount; i++) {
+                if (player.electrons < 3) {
+                    player.electrons += 1;
+                    addLog(`${player.name} mendapatkan +1 Electron Token (Total: ${player.electrons}/3).`);
+                    updateAllUI();
+                } else {
+                    player.stats.overloads += 1;
+                    addLog(`ELECTRON OVERLOAD! ${player.name} sudah memiliki 3 Electron Token!`);
+                    await triggerElectronOverloadModal(player);
+                }
+            }
+            resolve();
+        });
+    }
+
+    function triggerElectronOverloadModal(player) {
+        return new Promise(resolve => {
+            const hasCards = player.hand.length > 0;
+            const actions = [];
+
+            if (hasCards) {
+                actions.push({
+                    label: `A. Buang 1 Kartu (${player.hand[0].name})`,
+                    cls: "px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold",
+                    onClick: () => {
+                        const discarded = player.hand.shift();
+                        gameState.discardPile.push(discarded);
+                        addLog(`[Overload] ${player.name} membuang kartu ${discarded.name} untuk menstabilkan elektron.`);
+                        closeModal();
+                        updateAllUI();
+                        resolve();
+                    }
+                });
+            }
+
+            actions.push({
+                label: "B. Mundur 2 Petak",
+                cls: "px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold",
+                onClick: async () => {
+                    closeModal();
+                    const backPos = Math.max(0, player.pos - 2);
+                    addLog(`[Overload] ${player.name} mundur 2 petak ke ${backPos} (${ELEMENTS_DATA[backPos].sym}).`);
+                    await animatePlayerMovement(player, backPos);
+                    updateAllUI();
+                    resolve();
+                }
+            });
+
+            showModal(
+                "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l10 18H2zM12 10v5M12 18h.01'/></svg>",
+                "ELECTRON OVERLOAD!",
+                `${player.name} sudah memiliki 3/3 Electron Token`,
+                `<p>Muatan elektron berlebih membuat atom tidak stabil! Pilih salah satu penalti berikut:</p>
+                 <ul class="list-disc pl-5 text-xs text-slate-600 space-y-1">
+                    <li><strong>Opsi A:</strong> Buang 1 Reaction Card dari tangan ${hasCards ? "" : "<span class='text-rose-600'>(Tidak punya kartu)</span>"}.</li>
+                    <li><strong>Opsi B:</strong> Mundur 2 petak di papan spiral.</li>
+                 </ul>`,
+                actions
+            );
+        });
+    }
+
+    /**
+     * ============================================================================
+     * PERTAHANAN REAKTIF TERHADAP EFEK NEGATIF
+     * ============================================================================
+     */
+    function offerNegativeEffectDefense(player, title, desc) {
+        return new Promise(resolve => {
+            if (player.shield) {
+                player.shield = false;
+                addLog(`Shield aktif milik ${player.name} otomatis membatalkan ${title}!`);
+                updateAllUI();
+                resolve(true);
+                return;
+            }
+
+            const defenseCardIdx = player.hand.findIndex(c => c.id === "noble_shield" || c.id === "neutralization");
+            const canUseNeutron = player.role === "neutron" && !player.abilityUsed;
+
+            if (defenseCardIdx === -1 && !canUseNeutron) {
+                resolve(false);
+                return;
+            }
+
+            const actions = [];
+            if (defenseCardIdx !== -1) {
+                const card = player.hand[defenseCardIdx];
+                actions.push({
+                    label: `Gunakan ${card.name}`,
+                    cls: "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold",
+                    onClick: () => {
+                        player.hand.splice(defenseCardIdx, 1);
+                        gameState.discardPile.push(card);
+                        addLog(`${player.name} menggunakan kartu ${card.name} dan membatalkan ${title}!`);
+                        closeModal();
+                        updateAllUI();
+                        resolve(true);
+                    }
+                });
+            }
+
+            if (canUseNeutron) {
+                actions.push({
+                    label: "Aktifkan Neutron Barrier (Role)",
+                    cls: "px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold",
+                    onClick: () => {
+                        player.abilityUsed = true;
+                        addLog(`${player.name} mengaktifkan Neutron Barrier dan membatalkan ${title}!`);
+                        closeModal();
+                        updateAllUI();
+                        resolve(true);
+                    }
+                });
+            }
+
+            actions.push({
+                label: "Terima Efek Mundur",
+                cls: "px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold",
+                onClick: () => {
+                    closeModal();
+                    resolve(false);
+                }
+            });
+
+            showModal(
+                "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l10 18H2zM12 10v5M12 18h.01'/></svg>",
+                `Bahaya: ${title}`,
+                "Tersedia opsi perlindungan!",
+                `<p>${desc}</p><p class="text-xs text-emerald-700 font-medium">Apakah kamu ingin menggunakan kartu atau kemampuan pertahanan untuk membatalkannya?</p>`,
+                actions
+            );
+        });
+    }
+
+    /**
+     * ============================================================================
+     * PENGGUNAAN REACTION CARD, CATALYST ROLE & ELECTRON SURGE
+     * ============================================================================
+     */
+    async function useReactionCard(cardIndex) {
+        if (gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER") return;
+        const player = getCurrentPlayer();
+        const card = player.hand[cardIndex];
+        if (!card) return;
+
+        // Kunci fase saat kartu sedang mengeksekusi gerakan/efek
+        const prevPhase = gameState.phase;
+        gameState.phase = "ANIMATING";
+        updateAllUI();
+
+        player.hand.splice(cardIndex, 1);
+        gameState.discardPile.push(card);
+        addLog(`${player.name} memainkan kartu ${card.name} (${card.formula}).`);
+
+        if (card.id === "combustion") {
+            const dest = player.pos + 3;
+            if (dest > 118) {
+                addLog(`Combustion (+3) melebihi 118 (Og), posisi tetap di ${player.pos}.`);
+                gameState.phase = prevPhase;
+            } else {
+                await animatePlayerMovement(player, dest);
+                await resolveSpaceEffect(player);
+                return;
+            }
+        } else if (card.id === "noble_shield" || card.id === "neutralization") {
+            player.shield = true;
+            addLog(`${player.name} kini dilindungi oleh Shield untuk efek negatif berikutnya!`);
+            gameState.phase = prevPhase;
+        } else if (card.id === "electron_transfer") {
+            await grantElectronToken(player, 1);
+            gameState.phase = prevPhase;
+        } else if (card.id === "bond_formation") {
+            const bondPositions = Object.keys(CHEMICAL_BONDS).map(Number).sort((a, b) => a - b);
+            const nextBond = bondPositions.find(pos => pos > player.pos);
+            if (nextBond !== undefined) {
+                addLog(`Bond Formation menarik ${player.name} menuju Chemical Bond di petak ${nextBond}!`);
+                await animatePlayerMovement(player, nextBond);
+                await resolveSpaceEffect(player);
+                return;
+            } else {
+                const dest = Math.min(118, player.pos + 2);
+                addLog(`ℹ️ Tidak ada Chemical Bond tersisa di depan; maju ke ${dest}.`);
+                await animatePlayerMovement(player, dest);
+                await resolveSpaceEffect(player);
+                return;
+            }
+        }
+
+        updateAllUI();
+    }
+
+    async function activateCatalystRole() {
+        if (gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER") return;
+        const player = getCurrentPlayer();
+        if (player.abilityUsed) return;
+
+        if (player.role === "proton") {
+            if (gameState.phase === "ROLL") {
+                player.abilityUsed = true;
+                gameState.protonBoostQueued = true;
+                addLog(`${player.name} menyiapkan Proton Boost (+3 langkah pada lemparan dadu berikutnya)!`);
+                updateAllUI();
+            } else if (gameState.phase === "ACTION") {
+                const dest = player.pos + 3;
+                if (dest > 118) {
+                    addLog(`Proton Boost (+3) akan melewati 118 (Og)! Simpan untuk kondisi lain.`);
+                    return;
+                }
+                player.abilityUsed = true;
+                gameState.phase = "ANIMATING";
+                addLog(`${player.name} mengaktifkan Proton Boost (+3 langkah)!`);
+                updateAllUI();
+                await animatePlayerMovement(player, dest);
+                await resolveSpaceEffect(player);
+            }
+        } else if (player.role === "electron") {
+            player.abilityUsed = true;
+            const c1 = drawOneReactionCard();
+            const c2 = drawOneReactionCard();
+            addLog(`${player.name} mengaktifkan Electron Draw (ambil 2 kartu, pilih 1).`);
+            updateAllUI();
+
+            showModal(
+                "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='9'/><path d='M8 12h8'/></svg>",
+                "Electron Draw — Pilih 1 Kartu",
+                "Kemampuan Electron Manipulator",
+                `<p class="text-xs text-slate-600">Pilih satu kartu untuk disimpan ke tanganmu (kartu lainnya akan dibuang):</p>
+                 <div class="grid grid-cols-1 gap-2 mt-2">
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                        <div class="font-bold text-sm text-slate-900">${c1.icon} ${c1.name}</div>
+                        <div class="text-xs text-slate-600">${c1.desc}</div>
+                    </div>
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                        <div class="font-bold text-sm text-slate-900">${c2.icon} ${c2.name}</div>
+                        <div class="text-xs text-slate-600">${c2.desc}</div>
+                    </div>
+                 </div>`,
+                [
+                    {
+                        label: `Simpan ${c1.name}`,
+                        cls: "px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold",
+                        onClick: () => {
+                            player.hand.push(c1);
+                            gameState.discardPile.push(c2);
+                            closeModal();
+                            updateAllUI();
+                        }
+                    },
+                    {
+                        label: `Simpan ${c2.name}`,
+                        cls: "px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold",
+                        onClick: () => {
+                            player.hand.push(c2);
+                            gameState.discardPile.push(c1);
+                            closeModal();
+                            updateAllUI();
+                        }
+                    }
+                ]
+            );
+        } else if (player.role === "neutron") {
+            player.abilityUsed = true;
+            player.shield = true;
+            addLog(`${player.name} mengaktifkan Neutron Barrier! Perisai pelindung kini aktif.`);
+            updateAllUI();
+        } else if (player.role === "photon") {
+            openPhotonWeaverModal(player);
+        }
+    }
+
+    function openPhotonWeaverModal(player) {
+        const others = gameState.players.filter(p => p.id !== player.id);
+        const aheadPlayers = others.filter(p => p.pos > player.pos).sort((a, b) => a.pos - b.pos);
+        const prevPhase = gameState.phase;
+
+        let bodyHtml = `<p class="text-xs text-slate-600 mb-2">Pilih mode manipulasi posisi Photon Shift:</p>`;
+        const actions = [];
+
+        if (aheadPlayers.length > 0) {
+            const nearest = aheadPlayers[0];
+            actions.push({
+                label: `Teleport ke ${nearest.name} (Petak ${nearest.pos})`,
+                cls: "px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold",
+                onClick: async () => {
+                    player.abilityUsed = true;
+                    gameState.phase = "ANIMATING";
+                    closeModal();
+                    addLog(`${player.name} menggunakan Photon Shift untuk teleport ke petak ${nearest.pos} (${nearest.name})!`);
+                    updateAllUI();
+                    await animatePlayerMovement(player, nearest.pos);
+                    await resolveSpaceEffect(player);
+                }
+            });
+        }
+
+        const targetOpponent = [...others].sort((a, b) => b.pos - a.pos)[0];
+        if (targetOpponent && targetOpponent.pos > 0) {
+            actions.push({
+                label: `Mundurkan ${targetOpponent.name} -3 Petak`,
+                cls: "px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold",
+                onClick: async () => {
+                    player.abilityUsed = true;
+                    gameState.phase = "ANIMATING";
+                    closeModal();
+                    const newPos = Math.max(0, targetOpponent.pos - 3);
+                    addLog(`${player.name} menggeser ${targetOpponent.name} mundur 3 petak ke ${newPos}!`);
+                    updateAllUI();
+                    await animatePlayerMovement(targetOpponent, newPos);
+                    gameState.phase = prevPhase;
+                    updateAllUI();
+                }
+            });
+            actions.push({
+                label: `Majukan ${targetOpponent.name} +3 Petak`,
+                cls: "px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold",
+                onClick: async () => {
+                    player.abilityUsed = true;
+                    gameState.phase = "ANIMATING";
+                    closeModal();
+                    const newPos = Math.min(117, targetOpponent.pos + 3);
+                    addLog(`${player.name} menggeser ${targetOpponent.name} maju 3 petak ke ${newPos}!`);
+                    updateAllUI();
+                    await animatePlayerMovement(targetOpponent, newPos);
+                    if (CHEMICAL_BONDS[newPos]) {
+                        await animatePlayerMovement(targetOpponent, CHEMICAL_BONDS[newPos]);
+                    } else if (RADIOACTIVE_DECAYS[newPos]) {
+                        await animatePlayerMovement(targetOpponent, RADIOACTIVE_DECAYS[newPos]);
+                    }
+                    gameState.phase = prevPhase;
+                    updateAllUI();
+                }
+            });
+        }
+
+        actions.push({
+            label: "Batal",
+            cls: "px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold",
+            onClick: closeModal
+        });
+
+        showModal("<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg>", "Photon Shift — Kontrol Ruang", "Kemampuan Photon Weaver (1x Pakai)", bodyHtml, actions);
+    }
+
+    document.getElementById("btnElectronSurge").addEventListener("click", () => {
+        if (gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER") return;
+        const player = getCurrentPlayer();
+        if (player.electrons < 2) return;
+        const prevPhase = gameState.phase;
+
+        showModal(
+            "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M13 2L4 14h7l-1 8 10-13h-7z'/></svg>",
+            "Electron Surge (Biaya: 2 Electron Token)",
+            `Sisa tokenmu saat ini: ${player.electrons}/3`,
+            "<p>Konversi energi 2 Electron Token menjadi salah satu keuntungan taktis berikut:</p>",
+            [
+                {
+                    label: "Maju +2 Petak",
+                    cls: "px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold",
+                    onClick: async () => {
+                        if (player.pos + 2 > 118) {
+                            addLog(`Maju +2 akan melewati 118 (Og)!`);
+                            closeModal();
+                            return;
+                        }
+                        player.electrons -= 2;
+                        gameState.phase = "ANIMATING";
+                        closeModal();
+                        addLog(`${player.name} menukar 2 Electron Token untuk maju +2 petak!`);
+                        updateAllUI();
+                        await animatePlayerMovement(player, player.pos + 2);
+                        await resolveSpaceEffect(player);
+                    }
+                },
+                {
+                    label: "Ambil 1 Reaction Card",
+                    cls: "px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold",
+                    onClick: () => {
+                        player.electrons -= 2;
+                        const c = drawOneReactionCard();
+                        player.hand.push(c);
+                        gameState.phase = prevPhase;
+                        closeModal();
+                        addLog(`${player.name} menukar 2 Electron Token untuk mengambil kartu ${c.name}!`);
+                        updateAllUI();
+                    }
+                },
+                {
+                    label: "Batal",
+                    cls: "px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold",
+                    onClick: closeModal
+                }
+            ]
+        );
+    });
+
+    function enterActionPhase() {
+        if (gameState.phase === "GAMEOVER") return;
+        gameState.phase = "ACTION";
+        updateAllUI();
+    }
+
+    function nextTurn() {
+        if (gameState.phase !== "ACTION") return;
+        gameState.currentPlayerIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+        if (gameState.currentPlayerIdx === 0) {
+            gameState.round += 1;
+        }
+        gameState.phase = "ROLL";
+        gameState.protonBoostQueued = false;
+
+        const nextP = getCurrentPlayer();
+        gameState.selectedTile = nextP.pos;
+        inspectElementTile(nextP.pos);
+        document.getElementById("diceBox").textContent = "?";
+
+        addLog(`───────────────────────────`);
+        addLog(`Giliran ${nextP.name} (Posisi: ${nextP.pos === 0 ? "START (0)" : `${nextP.pos} — ${ELEMENTS_DATA[nextP.pos].sym}`}).`);
+        updateAllUI();
+        drawBoard();
+    }
+
+    /**
+     * ============================================================================
+     * PEMBARUAN ANTARMUKA (HUD & RAK KARTU FISIK VERTIKAL DI BAWAH)
+     * ============================================================================
+     */
+    function updateAllUI() {
+        updateScoreboard();
+        updateActivePlayerHeader();
+        updateBottomCardTray();
+        updateTurnControls();
+        updateDeckBadge();
+        drawBoard();
+    }
+
+    function updateScoreboard() {
+        document.getElementById("turnCounterBadge").textContent = `Putaran ${gameState.round}`;
+        const list = document.getElementById("scoreboardList");
+        list.innerHTML = "";
+
+        gameState.players.forEach(p => {
+            const isActive = p.id === gameState.currentPlayerIdx;
+            const el = ELEMENTS_DATA[p.pos];
+            const posLabel = p.pos === 0 ? "START" : `${p.pos} (${el.sym})`;
+            const item = document.createElement("div");
+            item.className = `p-2 rounded-xl border text-xs flex items-center justify-between transition ${
+                isActive ? "bg-slate-900 text-white border-slate-900 shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200/80"
+            }`;
+            item.innerHTML = `
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-5 h-5 rounded-md flex items-center justify-center font-extrabold text-[10px] text-slate-900 border border-black/10 shrink-0" style="background:${p.color}">
+                        P${p.id + 1}
+                    </span>
+                    <span class="font-semibold truncate">${p.name}</span>
+                </div>
+                <span class="font-mono-tech font-bold text-[11px] ml-1 shrink-0 ${isActive ? "text-slate-200" : "text-slate-500"}">${posLabel}</span>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    function updateActivePlayerHeader() {
+        const p = getCurrentPlayer();
+        const el = ELEMENTS_DATA[p.pos];
+
+        const avatar = document.getElementById("activePlayerAvatar");
+        avatar.style.background = p.color;
+        avatar.textContent = `P${p.id + 1}`;
+
+        document.getElementById("activePlayerName").textContent = p.name;
+        document.getElementById("activePlayerPosText").innerHTML = p.pos === 0
+            ? `Posisi: <strong class="text-slate-800">0 — START (Pusat Spiral)</strong>`
+            : `Posisi: <strong class="text-slate-800">${p.pos} — ${el.name} (${el.sym})</strong>`;
+
+        const shieldBadge = document.getElementById("activeShieldBadge");
+        if (p.shield) shieldBadge.classList.remove("hidden");
+        else shieldBadge.classList.add("hidden");
+
+        // Render 3 slot Electron Token
+        const slots = document.getElementById("electronSlots");
+        slots.innerHTML = "";
+        for (let i = 1; i <= 3; i++) {
+            const filled = i <= p.electrons;
+            const dot = document.createElement("span");
+            dot.className = filled
+                ? "w-5 h-5 rounded-full bg-sky-500 border border-sky-600 shadow-xs flex items-center justify-center text-[10px] font-extrabold text-white"
+                : "w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] text-slate-400";
+            dot.textContent = filled ? "e⁻" : "";
+            slots.appendChild(dot);
+        }
+
+        // Tombol Electron Surge
+        const btnSurge = document.getElementById("btnElectronSurge");
+        btnSurge.disabled = p.electrons < 2 || gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER";
+    }
+
+    /**
+     * Merender Catalyst Role Card & Reaction Cards sebagai deretan kartu fisik vertikal
+     * di tray bawah layar (seperti rak ubin Mahjong / tangan kartu).
+     */
+    function updateBottomCardTray() {
+        const p = getCurrentPlayer();
+        const roleObj = CATALYST_ROLES[p.role];
+        document.getElementById("handCount").textContent = p.hand.length;
+
+        // 1. Render Kartu Catalyst Role (Kartu Spesial Permanen di Kiri Rak)
+        const catSlot = document.getElementById("catalystCardSlot");
+        catSlot.innerHTML = "";
+
+        const catCard = document.createElement("button");
+        const catDisabled = p.abilityUsed || gameState.protonBoostQueued || gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER";
+        catCard.disabled = catDisabled;
+        catCard.className = `playing-card w-[138px] h-[176px] rounded-2xl bg-white border-2 ${
+            p.abilityUsed ? "border-slate-200 opacity-50 cursor-not-allowed" : `${roleObj.accentBorder} shadow-sm cursor-pointer`
+        } p-2.5 flex flex-col justify-between text-left relative select-none`;
+
+        let statusBadgeText = "1× PAKAI";
+        if (p.abilityUsed) statusBadgeText = "HABIS";
+        else if (gameState.protonBoostQueued) statusBadgeText = "SIAP +3";
+
+        catCard.innerHTML = `
+            <div class="flex items-center justify-between w-full border-b border-slate-100 pb-1.5">
+                <span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ${roleObj.accentBg} ${roleObj.accentText}">
+                    CATALYST
+                </span>
+                <span class="text-[9px] font-mono-tech font-bold text-slate-400">${statusBadgeText}</span>
+            </div>
+            <div class="my-auto flex flex-col items-center text-center py-1">
+                <div class="w-10 h-10 rounded-xl ${roleObj.accentBg} flex items-center justify-center text-xl mb-1.5 border ${roleObj.accentBorder}">
+                    ${roleObj.icon}
+                </div>
+                <div class="font-extrabold text-xs text-slate-900 leading-tight">${roleObj.abilityName}</div>
+                <div class="text-[10px] text-slate-400 font-medium">${roleObj.name}</div>
+            </div>
+            <p class="text-[10px] text-slate-600 leading-snug bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                ${roleObj.desc}
+            </p>
+        `;
+
+        const art = n => `<img src="assets/cards/${n.toLowerCase().replace(/ /g,'-')}.webp" alt="${n}" class="w-full h-full object-contain">`;
+        catCard.innerHTML = art(roleObj.name) + `<span class="absolute top-0 right-0 text-[10px] font-bold bg-slate-900 text-white rounded px-1">${statusBadgeText}</span>`;
+        catCard.classList.remove("p-2.5","bg-white","border-2");
+        catCard.addEventListener("click", activateCatalystRole);
+        catSlot.appendChild(catCard);
+
+        // 2. Render Tangan Reaction Card (Deretan Kartu Fisik Vertikal di Sebelah Kanan)
+        const handList = document.getElementById("reactionHandList");
+        handList.innerHTML = "";
+
+        if (p.hand.length === 0) {
+            handList.innerHTML = `
+                <div class="w-[220px] h-[176px] rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-4 text-xs text-slate-400">
+                    <span>Rak Kartu Kosong</span>
+                    <span class="text-[10px] mt-1">Mendaratlah di petak Reaction () untuk mengambil kartu.</span>
+                </div>
+            `;
+            return;
+        }
+
+        p.hand.forEach((card, idx) => {
+            const cardBtn = document.createElement("button");
+            cardBtn.disabled = gameState.phase === "ANIMATING" || gameState.phase === "GAMEOVER";
+            cardBtn.className = "playing-card w-[138px] h-[176px] rounded-2xl bg-white border border-slate-300 hover:border-slate-900 shadow-sm p-2.5 flex flex-col justify-between text-left shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none";
+
+            cardBtn.innerHTML = `
+                <div class="flex items-center justify-between w-full border-b border-slate-100 pb-1.5">
+                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${card.headerBg}">
+                        ${card.tag}
+                    </span>
+                    <span class="text-[9px] font-mono-tech text-slate-400">#${idx + 1}</span>
+                </div>
+                <div class="my-auto flex flex-col items-center text-center py-1">
+                    <div class="w-10 h-10 rounded-xl ${card.iconBg} border border-slate-200/70 flex items-center justify-center text-xl mb-1.5">
+                        ${card.icon}
+                    </div>
+                    <div class="font-extrabold text-xs text-slate-900 leading-tight">${card.name}</div>
+                    <div class="text-[9px] font-mono-tech text-slate-400 mt-0.5 truncate max-w-full">${card.formula}</div>
+                </div>
+                <p class="text-[10px] text-slate-600 leading-snug bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                    ${card.desc}
+                </p>
+            `;
+            if (card.name !== "Noble Gas Shield") {
+                cardBtn.innerHTML = art(card.name).replace(/alt="[^"]*"/, `alt="${card.name}: ${card.desc}"`);
+                cardBtn.classList.remove("p-2.5","bg-white","border");
+            }
+            cardBtn.addEventListener("click", () => useReactionCard(idx));
+            handList.appendChild(cardBtn);
+        });
+    }
+
+    function updateTurnControls() {
+        const phaseLabel = document.getElementById("turnPhaseLabel");
+        const hintLabel = document.getElementById("turnHintLabel");
+
+        if (gameState.phase === "ROLL") {
+            btnRollDice.classList.remove("hidden");
+            btnRollDice.disabled = false;
+            btnEndTurn.classList.add("hidden");
+            phaseLabel.textContent = "Fase 1: Lempar Dadu";
+            hintLabel.textContent = "Gunakan kartu di bawah atau lempar dadu.";
+        } else if (gameState.phase === "ANIMATING") {
+            btnRollDice.disabled = true;
+            phaseLabel.textContent = "Fase 2: Melangkah...";
+            hintLabel.textContent = "Memproses reaksi petak unsur.";
+        } else if (gameState.phase === "ACTION") {
+            btnRollDice.classList.add("hidden");
+            btnEndTurn.classList.remove("hidden");
+            phaseLabel.textContent = "Fase 3: Aksi / Selesai";
+            hintLabel.textContent = "Mainkan kartu di rak bawah atau akhiri giliran.";
+        } else if (gameState.phase === "GAMEOVER") {
+            btnRollDice.classList.add("hidden");
+            btnEndTurn.classList.add("hidden");
+            phaseLabel.textContent = "Balapan Selesai!";
+            hintLabel.textContent = "Oganesson (118) telah dicapai.";
+        }
+    }
+
+    function updateDeckBadge() {
+        document.getElementById("deckRemainingBadge").textContent = `Dek: ${gameState.deck.length}`;
+    }
+
+    function addLog(msg) {
+        const logBox = document.getElementById("gameLog");
+        const line = document.createElement("div");
+        line.className = "leading-relaxed";
+        line.textContent = msg;
+        logBox.appendChild(line);
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    /**
+     * ============================================================================
+     * MODAL SYSTEM
+     * ============================================================================
+     */
+    function showModal(icon, title, subtitle, bodyHtml, actions = []) {
+        document.getElementById("modalIcon").innerHTML = icon;
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalSubtitle").textContent = subtitle;
+        document.getElementById("modalBody").innerHTML = bodyHtml;
+
+        const actionContainer = document.getElementById("modalActions");
+        actionContainer.innerHTML = "";
+        actions.forEach(act => {
+            const btn = document.createElement("button");
+            btn.className = act.cls;
+            btn.textContent = act.label;
+            btn.addEventListener("click", act.onClick);
+            actionContainer.appendChild(btn);
+        });
+
+        document.getElementById("modalOverlay").classList.remove("hidden");
+    }
+
+    function closeModal() {
+        document.getElementById("modalOverlay").classList.add("hidden");
+    }
+
+    function showVictoryModal(winner) {
+        const statsRows = gameState.players
+            .sort((a, b) => b.pos - a.pos)
+            .map((p, rank) => `
+                <div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span>#${rank + 1} <strong>${p.name}</strong> (${CATALYST_ROLES[p.role].name})</span>
+                    <span class="font-mono-tech text-slate-700 font-semibold">Petak ${p.pos} • Bond: ${p.stats.bonds} • Decay: ${p.stats.decays}</span>
+                </div>
+            `).join("");
+
+        showModal(
+            "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><path d='M12 3l3 6 6 1-4.500 4 1 7-5.500-3-5.500 3 1-7L3 10l6-1z'/></svg>",
+            `OGANESSON SUPREMACY!`,
+            `${winner.name} mencapai Unsur 118 (Og) pertama kali!`,
+            `<p>Selamat! <strong>${winner.name}</strong> berhasil mencapai Oganesson (118) dalam <strong>${gameState.round} putaran</strong>.</p>
+             <div class="space-y-1.5 pt-2">
+                <div class="text-xs font-bold text-slate-400 uppercase">Ringkasan Statistik Playtest:</div>
+                ${statsRows}
+             </div>`,
+            [
+                {
+                    label: "Lihat Papan",
+                    cls: "px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold",
+                    onClick: closeModal
+                },
+                {
+                    label: "Main Lagi (Setup)",
+                    cls: "px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold",
+                    onClick: () => {
+                        closeModal();
+                        document.getElementById("gameScreen").classList.add("hidden");
+                        document.getElementById("btnResetSetup").classList.add("hidden");
+                        document.getElementById("setupScreen").classList.remove("hidden");
+                    }
+                }
+            ]
+        );
+    }
+
+    document.getElementById("btnRules").addEventListener("click", () => {
+        showModal(
+            "<svg viewBox='0 0 24 24' width='1em' height='1em' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' style='display:inline-block;vertical-align:-0.125em'><circle cx='12' cy='12' r='2'/><ellipse cx='12' cy='12' rx='10' ry='4'/><ellipse cx='12' cy='12' rx='4' ry='10'/></svg>",
+            "Aturan Singkat Atomica",
+            "Snake Ladder Elemental Race: Atomica",
+            `<div class="space-y-2 text-xs text-slate-600">
+                <p><strong>1. Titik Mulai & Modal Awal:</strong> Semua pion mulai di titik pusat <strong>START (0)</strong> dengan tangan kosong (hanya memiliki <strong>1 Catalyst Role Card</strong> & <strong>0 Electron Token</strong>). Lemparan dadu <strong>1</strong> melangkah ke petak <strong>1 — Hidrogen (H)</strong>, dadu <strong>2</strong> ke <strong>2 — Helium (He)</strong>, dst.</p>
+                <p><strong>2. Jenis Petak:</strong></p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong class="text-emerald-700">Chemical Bond (Tangga):</strong> Melompat maju ke unsur tujuan.</li>
+                    <li><strong class="text-rose-700">Radioactive Decay (Ular):</strong> Meluruh mundur 4 petak kecuali diblokir.</li>
+                    <li><strong class="text-violet-700">Reaction:</strong> Ambil 1 Reaction Card ke rak kartu bawah.</li>
+                    <li><strong class="text-sky-700">Electron:</strong> Ambil +1 Electron Token.</li>
+                    <li><strong class="text-amber-700">Special Element:</strong> Unsur tertentu (He, Li, C, O, Na, Cl, Fe, Cu, Ag, Au) memiliki efek khusus.</li>
+                </ul>
+                <p><strong>3. Electron Overload:</strong> Maksimal menyimpan <strong>3 Electron Token</strong>. Jika mendapat token ke-4, wajib buang 1 kartu atau mundur 2 petak.</p>
+            </div>`,
+            [
+                {
+                    label: "Mengerti",
+                    cls: "px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold",
+                    onClick: closeModal
+                }
+            ]
+        );
+    });
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    initSetupUI();
+    </script>
+<a class="back" href="index.html">Kembali ke website</a>
+</body>
+</html>
